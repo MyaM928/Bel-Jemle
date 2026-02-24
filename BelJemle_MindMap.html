@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BEL JEMLE — Mind Map</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --navy: #0D1B2E;
+    --navy2: #152338;
+    --gold: #C9A84C;
+    --gold-light: #E8C97A;
+    --blue: #1E4D8C;
+    --teal: #0E7490;
+    --emerald: #065F46;
+    --rose: #9F1239;
+    --purple: #5B21B6;
+    --orange: #92400E;
+    --white: #F8F6F0;
+    --dim: rgba(248,246,240,0.55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(201,168,76,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(30,77,140,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse 40% 30% at 10% 60%, rgba(14,116,144,0.08) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .header {
+    position: relative;
+    z-index: 10;
+    padding: 36px 60px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid rgba(201,168,76,0.2);
+  }
+  .header-left h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 40px;
+    font-weight: 900;
+    color: var(--white);
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .header-left h1 span { color: var(--gold); }
+  .header-left p { color: var(--dim); font-size: 12px; margin-top: 6px; letter-spacing: 2px; text-transform: uppercase; }
+  .header-right { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .controls {
+    position: relative;
+    z-index: 10;
+    padding: 10px 60px;
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-wrap: wrap;
+  }
+  .ctrl-btn {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(201,168,76,0.3);
+    background: rgba(201,168,76,0.06);
+    color: var(--gold);
+    font-size: 11px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .ctrl-btn:hover, .ctrl-btn.active { background: var(--gold); color: var(--navy); border-color: var(--gold); font-weight: 600; }
+
+  #canvas-wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    overflow: auto;
+  }
+
+  svg#mindmap { display: block; margin: 0 auto; }
+
+  .node-group { cursor: pointer; transition: opacity 0.3s; }
+
+  @keyframes pulse-ring {
+    0% { r: 54; opacity: 0.5; }
+    100% { r: 76; opacity: 0; }
+  }
+  .pulse-ring { animation: pulse-ring 2.6s ease-out infinite; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .node-group { animation: fadeUp 0.6s ease both; }
+
+  #detail-panel {
+    position: fixed;
+    right: -400px;
+    top: 110px;
+    width: 370px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    background: linear-gradient(160deg, #1a2f4a 0%, #0f1e30 100%);
+    border: 1px solid rgba(201,168,76,0.28);
+    border-radius: 18px;
+    padding: 28px;
+    z-index: 100;
+    transition: right 0.4s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: -10px 0 50px rgba(0,0,0,0.5);
+  }
+  #detail-panel.open { right: 20px; }
+  #detail-panel .close-btn {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(255,255,255,0.07); border: none;
+    color: var(--dim); font-size: 15px; width: 28px; height: 28px;
+    border-radius: 50%; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  #detail-panel .close-btn:hover { background: rgba(255,255,255,0.15); color: white; }
+  #panel-icon { font-size: 30px; margin-bottom: 10px; }
+  #panel-title { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--white); margin-bottom: 4px; line-height: 1.2; }
+  #panel-cat { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--gold); margin-bottom: 14px; }
+  #panel-desc { font-size: 12.5px; color: var(--dim); line-height: 1.75; margin-bottom: 16px; border-bottom: 1px solid rgba(201,168,76,0.15); padding-bottom: 14px; }
+  .panel-items { display: flex; flex-direction: column; gap: 7px; }
+  .panel-item {
+    background: rgba(255,255,255,0.04);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 8px 8px 0;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    color: var(--white);
+    line-height: 1.55;
+  }
+  .panel-item strong { color: var(--gold); display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 3px; }
+
+  #tooltip {
+    position: fixed;
+    background: rgba(10,22,40,0.96);
+    border: 1px solid rgba(201,168,76,0.35);
+    color: var(--white);
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 200;
+    white-space: nowrap;
+  }
+
+  .footer {
+    position: relative; z-index: 10;
+    text-align: center; padding: 18px;
+    font-size: 11px; color: rgba(201,168,76,0.35);
+    letter-spacing: 1px;
+    border-top: 1px solid rgba(201,168,76,0.1);
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>BEL <span>JEMLE</span></h1>
+    <p>Platform Mind Map — Full Ecosystem View · Click Any Node</p>
+  </div>
+  <div class="header-right">
+    <div class="legend-item"><div class="legend-dot" style="background:#1E4D8C"></div>Platform</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#065F46"></div>Stakeholders</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#92400E"></div>Finance</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#0E7490"></div>Logistics</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#5B21B6"></div>Technology</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#9F1239"></div>Market</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="ctrl-btn active" onclick="filterNodes('all',this)">All Nodes</button>
+  <button class="ctrl-btn" onclick="filterNodes('platform',this)">Platform Components</button>
+  <button class="ctrl-btn" onclick="filterNodes('stakeholder',this)">Stakeholders</button>
+  <button class="ctrl-btn" onclick="filterNodes('finance',this)">Finance & Revenue</button>
+  <button class="ctrl-btn" onclick="filterNodes('logistics',this)">Logistics & Warehouses</button>
+  <button class="ctrl-btn" onclick="filterNodes('technology',this)">Technology Stack</button>
+  <button class="ctrl-btn" onclick="filterNodes('market',this)">Market & Competitors</button>
+</div>
+
+<div id="canvas-wrap">
+  <svg id="mindmap" width="1700" height="1120" viewBox="0 0 1700 1120"></svg>
+</div>
+
+<div id="detail-panel">
+  <button class="close-btn" onclick="closePanel()">✕</button>
+  <div id="panel-icon">📦</div>
+  <div id="panel-title">Node Title</div>
+  <div id="panel-cat">Category</div>
+  <div id="panel-desc">Description</div>
+  <div class="panel-items" id="panel-items"></div>
+</div>
+
+<div id="tooltip"></div>
+
+<div class="footer">BEL JEMLE · F&B Wholesale B2B Platform · Maya · 2025 · Click any node for full details</div>
+
+<script>
+const SVG_W = 1700, SVG_H = 1120;
+const CX = SVG_W / 2, CY = SVG_H / 2;
+const NS = 'http://www.w3.org/2000/svg';
+
+function el(tag, attrs={}) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+  return e;
+}
+function deg2rad(d) { return d * Math.PI / 180; }
+
+const COLORS = {
+  platform:    { fill:'#1E4D8C', stroke:'#3B82F6', label:'#fff' },
+  stakeholder: { fill:'#065F46', stroke:'#10B981', label:'#fff' },
+  finance:     { fill:'#78350F', stroke:'#F59E0B', label:'#fff' },
+  logistics:   { fill:'#0E7490', stroke:'#22D3EE', label:'#fff' },
+  technology:  { fill:'#5B21B6', stroke:'#A78BFA', label:'#fff' },
+  market:      { fill:'#9F1239', stroke:'#FB7185', label:'#fff' },
+  leaf:        { fill:'#1A2F4A', stroke:'#2A4A6E', label:'#F8F6F0' },
+};
+
+const DATA = [
+  {
+    id:'platform', label:'Platform\nComponents', icon:'⚙️', cat:'platform', angle:-90, r:230,
+    desc:'BEL JEMLE is built as an integrated ecosystem of 7 role-specific applications — not a single app. All components share one real-time backend database.',
+    detail:[
+      {title:'Admin & Operations Dashboard',body:'Web-based central control — full visibility over all orders, drivers, warehouses, suppliers, commissions, and system alerts. Override and resolution capabilities built in.'},
+      {title:'Supplier Control Panel',body:'Web + mobile-friendly portal for F&B suppliers. Manage products, prices, promotions, stock per warehouse hub, and view commission breakdowns and invoice history.'},
+      {title:'Shop Ordering App',body:'Native iOS + Android mobile app for retail buyers. Browse all suppliers in one marketplace, filter by category/brand/price, multi-supplier cart, delivery slot selection.'},
+      {title:'Warehouse Management System',body:'Web-based WMS for hub operators. Manage incoming supplier deliveries, outgoing orders, inter-hub stock transfers, batch/expiry tracking, and low-stock alerts.'},
+      {title:'Driver App',body:'Mobile app for delivery drivers. Receives optimized daily route, pickup and drop-off confirmations, proof of delivery via photo or signature, real-time GPS sync.'},
+      {title:'Cash Van Collection App',body:'Mobile app for cash van operators. Shows daily invoice collection list, confirms cash/cheque payments, syncs immediately with the central accounting engine.'},
+      {title:'Accounting & Commission Engine',body:'Automated commission calculation per supplier, financial reports (daily/monthly), shop invoice generation, cash reconciliation, and export to external accounting software (QuickBooks, Odoo, SAP B1).'},
+    ],
+    children:[
+      {id:'p1',label:'Admin\nDashboard',icon:'📊',w:112,h:50},
+      {id:'p2',label:'Supplier\nPanel',icon:'🏪',w:105,h:50},
+      {id:'p3',label:'Shop\nOrdering App',icon:'📱',w:115,h:50},
+      {id:'p4',label:'Warehouse\nWMS',icon:'🏭',w:108,h:50},
+      {id:'p5',label:'Driver\nApp',icon:'🚛',w:95,h:50},
+      {id:'p6',label:'Cash Van\nApp',icon:'💰',w:100,h:50},
+      {id:'p7',label:'Accounting\nEngine',icon:'🧾',w:112,h:50},
+    ]
+  },
+  {
+    id:'stakeholder', label:'Stakeholders', icon:'👥', cat:'stakeholder', angle:-20, r:230,
+    desc:'Six distinct user groups interact with dedicated platform interfaces. Each plays a defined role in the end-to-end order lifecycle from product listing to cash collection.',
+    detail:[
+      {title:'F&B Suppliers (400+)',body:'Yamama, Al Wadi Al Akhdar, Fattal, Vincenti, Dekerco, SMLC/PepsiCo, Meptico, Eshmoon, IFFB, Dia Supplies and hundreds more. Upload products, manage multi-hub stock, track orders and commissions.'},
+      {title:'Retail Shops & Supermarkets',body:'Primary buyer segment. Use the mobile app to browse all suppliers, place multi-supplier orders in one cart, select delivery slots, and view invoice/payment history.'},
+      {title:'HORECA Clients',body:'Hotels, restaurants, cafes — high-volume buyers with specific product needs, credit arrangement requirements, and delivery frequency preferences.'},
+      {title:'Warehouse Operators',body:'Hub managers at each of Lebanon\'s 5 governorate hubs. Receive incoming supplier stock, process outgoing orders, manage transfers between hubs, and track batch/expiry.'},
+      {title:'Delivery Drivers',body:'Route-optimized last-mile delivery. Use the driver app for daily route assignment, pickup confirmation, proof of delivery (photo/signature), and real-time status sync.'},
+      {title:'Cash Van Collectors',body:'Dedicated daily collection agents. Manage invoice-by-invoice collection workflow, confirm cash or cheque payments, reconcile at end of day with accounting engine sync.'},
+    ],
+    children:[
+      {id:'s1',label:'F&B\nSuppliers',icon:'🏗️',w:108,h:50},
+      {id:'s2',label:'Retail Shops &\nSupermarkets',icon:'🛒',w:135,h:50},
+      {id:'s3',label:'HORECA\nClients',icon:'🍽️',w:112,h:50},
+      {id:'s4',label:'Warehouse\nOperators',icon:'📦',w:125,h:50},
+      {id:'s5',label:'Delivery\nDrivers',icon:'🚗',w:112,h:50},
+      {id:'s6',label:'Cash Van\nCollectors',icon:'💵',w:128,h:50},
+    ]
+  },
+  {
+    id:'finance', label:'Finance &\nRevenue', icon:'💹', cat:'finance', angle:50, r:230,
+    desc:'A multi-stream revenue model creates a financially sustainable platform while keeping supplier costs competitive against traditional distribution margins.',
+    detail:[
+      {title:'Supplier Commission (Primary)',body:'6–8% of GMV per transaction. Negotiated individually per supplier tier and product category. Automated monthly settlement via the accounting engine.'},
+      {title:'Warehouse Handling Fees',body:'Per-pallet or per-order storage and processing charges applied to suppliers for hub usage. Scaled by volume and hub location.'},
+      {title:'Delivery Fees',body:'Last-mile delivery charges structured as a split model — portion from supplier, portion from buyer — maintaining competitive pricing for both.'},
+      {title:'Premium Placement',body:'Featured product positions, category banner sponsorship, and new product launch slots within the marketplace. Charged monthly or per-campaign.'},
+      {title:'Credit Facilitation',body:'Platform-managed extended payment terms for eligible buyers. Fee structure applied to the credit period similar to BNPL fintech models.'},
+      {title:'Data & Analytics Reports',body:'Paid market intelligence for suppliers — demand trends by region, best-selling SKUs, buyer behavior patterns, and competitive benchmarking.'},
+      {title:'Year 1 Operating Costs',body:'$77,500/yr mother company ops + ~$27,000 per hub setup + ~$11,400/yr hub staffing + $600–1,600/mo digital marketing + $6,500/yr compliance.'},
+    ],
+    children:[
+      {id:'f1',label:'Supplier\nCommission',icon:'📊',w:125,h:50},
+      {id:'f2',label:'Warehouse\nHandling Fees',icon:'🏭',w:138,h:50},
+      {id:'f3',label:'Delivery\nFees',icon:'🚚',w:100,h:50},
+      {id:'f4',label:'Premium\nPlacement',icon:'⭐',w:118,h:50},
+      {id:'f5',label:'Credit\nFacilitation',icon:'🏦',w:118,h:50},
+      {id:'f6',label:'Analytics\nReports',icon:'📈',w:115,h:50},
+    ]
+  },
+  {
+    id:'logistics', label:'Logistics &\nWarehouses', icon:'🏭', cat:'logistics', angle:120, r:230,
+    desc:'A distributed hub-and-spoke network covers all 5 Lebanese governorates. Each hub serves a 20 km radius, using Lebanon\'s 3 major highway corridors for efficient distribution.',
+    detail:[
+      {title:'Beirut Central Hub',body:'Primary hub. Highest throughput volume. Serves Greater Beirut and Mount Lebanon. Proximity to port facilities for import handling.'},
+      {title:'North Lebanon Hub (Tripoli)',body:'Covers the Beirut–Tripoli corridor (80 km). Serves North Lebanon governorate including rural villages and the Akkar region.'},
+      {title:'South Lebanon Hub (Sidon)',body:'Covers the Beirut–South corridor (84 km). Serves Nabatieh and South Lebanon governorates including rural coastal and inland areas.'},
+      {title:'Bekaa Valley Hub (Zahle)',body:'Covers the Beirut–Bekaa corridor (62 km). Serves Bekaa governorate — proximity to major food manufacturing and agricultural zones.'},
+      {title:'Hub Requirements',body:'1,000 sqm minimum, high ceilings, forklift, industrial shelving, fire suppression, generator, 3-phase power, bar-code reader + stock software. Monthly staffing ~$950/hub.'},
+      {title:'Stock Logic',body:'Real-time inventory sync across all hubs. Stock reservation on order placement. Partial fulfillment handling. Batch and expiry tracking. Automatic low-stock alerts.'},
+      {title:'Hub Partnership Model',body:'Sole trader or small company hub operators run local distribution under exclusive contract. They fund setup; mother company supplies products. Revenue share on local commissions.'},
+    ],
+    children:[
+      {id:'l1',label:'Beirut\nCentral Hub',icon:'🏙️',w:122,h:50},
+      {id:'l2',label:'North Lebanon\nHub (Tripoli)',icon:'🗺️',w:138,h:50},
+      {id:'l3',label:'South Lebanon\nHub (Sidon)',icon:'🗺️',w:135,h:50},
+      {id:'l4',label:'Bekaa\nHub (Zahle)',icon:'🌾',w:125,h:50},
+      {id:'l5',label:'Stock\nLogic',icon:'📋',w:98,h:50},
+      {id:'l6',label:'Hub Partnership\nModel',icon:'🤝',w:135,h:50},
+    ]
+  },
+  {
+    id:'technology', label:'Technology\nStack', icon:'💻', cat:'technology', angle:195, r:230,
+    desc:'Built on modern cloud-native infrastructure with native mobile applications, secure RESTful APIs, and real-time data synchronization connecting every stakeholder simultaneously.',
+    detail:[
+      {title:'Cloud Infrastructure',body:'Scalable cloud hosting (AWS/GCP/Azure) with automated data backups, disaster recovery protocols, CDN for mobile performance, and 99.9% uptime SLA.'},
+      {title:'Mobile Applications',body:'Native iOS and Android apps for shop ordering, driver routing, and cash van collection — built for reliability in variable Lebanese internet conditions.'},
+      {title:'Secure Backend & APIs',body:'RESTful API architecture connecting all platform components. Role-based access control (RBAC) ensuring each user type sees only relevant data and functions.'},
+      {title:'Real-Time Notifications',body:'Push notifications for order confirmations, delivery updates, stock alerts, payment receipts, and commission payouts — across all user types.'},
+      {title:'Data Privacy & Security',body:'End-to-end encryption for financial data. Full audit logs for all transactions. GDPR-aligned data handling. Regular penetration testing and security patches.'},
+      {title:'Accounting Integration',body:'Native export to QuickBooks, Odoo, and SAP Business One. API webhooks for custom accounting system connections. Daily and monthly financial report generation.'},
+      {title:'Scalability Architecture',body:'Platform designed to scale horizontally — from Lebanese market (Phase 1–2) to Gulf and wider MENA (Phase 3) without full infrastructure rebuild.'},
+    ],
+    children:[
+      {id:'t1',label:'Cloud\nInfrastructure',icon:'☁️',w:128,h:50},
+      {id:'t2',label:'Mobile\nApplications',icon:'📱',w:120,h:50},
+      {id:'t3',label:'Secure\nAPIs & RBAC',icon:'🔐',w:122,h:50},
+      {id:'t4',label:'Real-Time\nNotifications',icon:'⚡',w:128,h:50},
+      {id:'t5',label:'Data Privacy\n& Security',icon:'🛡️',w:125,h:50},
+      {id:'t6',label:'Accounting\nIntegration',icon:'🔗',w:122,h:50},
+    ]
+  },
+  {
+    id:'market', label:'Market &\nCompetitors', icon:'📍', cat:'market', angle:265, r:230,
+    desc:'Lebanon\'s F&B distribution market is dominated by large conglomerates with exclusive deals, leaving 90% of suppliers dissatisfied and significant rural gaps unfilled.',
+    detail:[
+      {title:'Fattal Group',body:'Largest regional FMCG distributor across Lebanon and MENA. Strong urban retail network, international brands. Operates on exclusive agreements, 90-day credit terms — limits access for smaller producers.'},
+      {title:'G. Vincenti & Sons (70+ yrs)',body:'Leading distributor covering food, confectionery, spirits, and coffee. Established retail relationships. Urban-focused, limited rural and HORECA digital offering.'},
+      {title:'SMLC / PepsiCo (65+ yrs)',body:'Official PepsiCo bottler and distributor in Lebanon. Strong in beverages only. Single-category limitation creates distribution gap for multi-product suppliers.'},
+      {title:'Dekerco Foods',body:'Major cold chain specialist — chilled/frozen meats and seafood. Strong HORECA presence but limited general F&B marketplace reach and minimal digital infrastructure.'},
+      {title:'Market Size & Opportunity',body:'$2.1B+ Lebanese F&B market. 400+ active importers. 80% of suppliers open to new distribution partners. 100% unable to reach full market coverage. 90% unhappy with current distributors.'},
+      {title:'BEL JEMLE Competitive Edge',body:'Only unified B2B digital marketplace in Lebanon. Compresses 6-step chain to 3 steps. Covers all 5 governorates including rural areas. No exclusive supplier agreements required.'},
+    ],
+    children:[
+      {id:'m1',label:'Fattal\nGroup',icon:'🏢',w:100,h:50},
+      {id:'m2',label:'G. Vincenti\n& Sons',icon:'🏢',w:118,h:50},
+      {id:'m3',label:'SMLC /\nPepsiCo',icon:'🥤',w:112,h:50},
+      {id:'m4',label:'Dekerco\nFoods',icon:'❄️',w:108,h:50},
+      {id:'m5',label:'Market\nOpportunity',icon:'🎯',w:130,h:50},
+      {id:'m6',label:'BEL JEMLE\nAdvantage',icon:'⚡',w:130,h:50},
+    ]
+  },
+];
+
+// ─── SVG LAYERS ───────────────────────────────────────────────────────────────
+const svg = document.getElementById('mindmap');
+const linksL = el('g', {id:'links'});
+const nodesL = el('g', {id:'nodes'});
+svg.appendChild(linksL);
+svg.appendChild(nodesL);
+
+// ─── DRAW UTILITIES ───────────────────────────────────────────────────────────
+function makePath(x0,y0,x1,y1, strokeColor, sw, opacity) {
+  const dx = x1-x0, dy = y1-y0;
+  const cp1x = x0 + dx*0.35;
+  const cp1y = y0 + dy*0.05;
+  const cp2x = x0 + dx*0.65;
+  const cp2y = y0 + dy*0.95;
+  return el('path', {
+    d:`M${x0},${y0} C${cp1x},${cp1y} ${cp2x},${cp2y} ${x1},${y1}`,
+    stroke: strokeColor, 'stroke-width': sw, 'stroke-opacity': opacity,
+    fill:'none', 'stroke-linecap':'round'
+  });
+}
+
+function makeRoundedRect(x,y,w,h,rx, fillC, strokeC, sw=1.5) {
+  return el('rect', {
+    x: x-w/2, y: y-h/2, width:w, height:h, rx, ry:rx,
+    fill: fillC, stroke: strokeC, 'stroke-width': sw
+  });
+}
+
+function makeText(x,y,text,size,fillC,weight='400',anchor='middle',baseline='middle',family='DM Sans, sans-serif') {
+  const t = el('text', {
+    x, y, 'text-anchor':anchor, 'dominant-baseline':baseline,
+    fill:fillC, 'font-size':size, 'font-weight':weight, 'font-family':family,
+    'pointer-events':'none'
+  });
+  t.textContent = text;
+  return t;
+}
+
+function drawNodeCard(x, y, label, icon, w, h, colors, isMain, delay) {
+  const g = el('g', {class:'node-group', style:`animation-delay:${delay}ms`});
+
+  // Drop shadow
+  g.appendChild(el('rect',{
+    x:x-w/2+3,y:y-h/2+5,width:w,height:h,rx:11,
+    fill:'rgba(0,0,0,0.4)', filter:'blur(5px)'
+  }));
+
+  // Card bg
+  const card = makeRoundedRect(x,y,w,h,11, colors.fill, colors.stroke, isMain?2:1.5);
+  card.setAttribute('filter','drop-shadow(0 3px 10px rgba(0,0,0,0.3))');
+  g.appendChild(card);
+
+  // Inner highlight
+  g.appendChild(el('rect',{
+    x:x-w/2+1,y:y-h/2+1,width:w-2,height:3,rx:10,
+    fill:'rgba(255,255,255,0.1)'
+  }));
+
+  const lines = label.split('\n');
+  const hasIcon = icon && icon.length;
+  const iconSize = isMain ? 15 : 13;
+  const textSize = isMain ? 10.5 : 9.5;
+
+  if (hasIcon) {
+    const totalH = iconSize + lines.length * 12;
+    const startY = y - totalH/2 + iconSize/2 + 2;
+    const iconEl = el('text',{
+      x, y: startY, 'text-anchor':'middle','dominant-baseline':'middle',
+      'font-size': iconSize, 'pointer-events':'none'
+    });
+    iconEl.textContent = icon;
+    g.appendChild(iconEl);
+
+    lines.forEach((ln,i)=>{
+      g.appendChild(makeText(x, startY + iconSize/2 + 4 + i*11 + 3, ln, textSize, colors.label,'500'));
+    });
+  }
+
+  return g;
+}
+
+// ─── CENTER NODE ──────────────────────────────────────────────────────────────
+(function drawCenter(){
+  const g = el('g',{class:'node-group'});
+
+  // Pulse rings
+  [0,0.9,1.8].forEach(delay=>{
+    const ring = el('circle',{
+      cx:CX,cy:CY,r:56,fill:'none',
+      stroke:'rgba(201,168,76,0.25)','stroke-width':1,
+      class:'pulse-ring',style:`animation-delay:${delay}s`
+    });
+    g.appendChild(ring);
+  });
+
+  // Outer rim
+  g.appendChild(el('circle',{cx:CX,cy:CY,r:68,fill:'rgba(201,168,76,0.07)',stroke:'rgba(201,168,76,0.18)','stroke-width':1}));
+
+  // Gold circle
+  const c = el('circle',{cx:CX,cy:CY,r:57,fill:'#C9A84C',stroke:'#E8C97A','stroke-width':2.5,
+    filter:'drop-shadow(0 8px 24px rgba(201,168,76,0.5))'});
+  g.appendChild(c);
+
+  // Labels
+  const t1=el('text',{x:CX,y:CY-14,'text-anchor':'middle','dominant-baseline':'middle',
+    fill:'#0D1B2E','font-family':'Playfair Display, serif','font-weight':'900','font-size':'20','letter-spacing':'1'});
+  t1.textContent='BEL';
+  g.appendChild(t1);
+
+  const t2=el('text',{x:CX,y:CY+8,'text-anchor':'middle','dominant-baseline':'middle',
+    fill:'#0D1B2E','font-family':'Playfair Display, serif','font-weight':'900','font-size':'20','letter-spacing':'1'});
+  t2.textContent='JEMLE';
+  g.appendChild(t2);
+
+  const t3=el('text',{x:CX,y:CY+28,'text-anchor':'middle','dominant-baseline':'middle',
+    fill:'rgba(13,27,46,0.55)','font-size':'8','letter-spacing':'2.5','font-family':'DM Sans,sans-serif'});
+  t3.textContent='B2B PLATFORM';
+  g.appendChild(t3);
+
+  g.style.cursor='pointer';
+  g.addEventListener('click',()=>openPanel({
+    icon:'🌐', title:'BEL JEMLE Platform', cat:'Central Platform Hub',
+    desc:'BEL JEMLE is a centralized B2B digital marketplace connecting Lebanese F&B suppliers directly with retail shops, supermarkets, and HORECA clients. It replaces a 6-step traditional supply chain with a 3-step digital model — cutting costs, removing intermediaries, and giving every stakeholder real-time visibility.',
+    detail:[
+      {title:'Core Mission',body:'Create the missing digital infrastructure for Lebanon\'s F&B wholesale sector — connecting every supplier with every buyer through one unified platform.'},
+      {title:'The Problem Solved',body:'90% of Lebanese F&B suppliers are dissatisfied with current distribution. A 6-step chain (Factory → Wholesaler → Distributor → Cash Van → Retailer → Consumer) adds cost and breaks feedback loops at every stage.'},
+      {title:'The BEL JEMLE Model',body:'3-step chain: Factory → BEL JEMLE Platform → Consumer. Distributed warehouses across 5 governorates. Real-time digital ordering, inventory, delivery, and payment reconciliation.'},
+      {title:'Platform Leader',body:'Maya leads strategy, operations, supplier relationships, and platform growth — with full operational and financial control from day one.'},
+      {title:'Rollout Plan',body:'Phase 1 (MVP): Shop app, supplier panel, WMS, basic accounting. Phase 2: Driver/cash van apps, route optimization, commission automation. Phase 3: Analytics, dynamic pricing, regional expansion.'},
+    ]
+  }));
+
+  nodesL.appendChild(g);
+})();
+
+// ─── BRANCHES ─────────────────────────────────────────────────────────────────
+const allGroups = [];
+
+DATA.forEach((branch, bi) => {
+  const c = COLORS[branch.cat];
+  const rad = deg2rad(branch.angle);
+  const bx = CX + Math.cos(rad)*branch.r;
+  const by = CY + Math.sin(rad)*branch.r;
+
+  // Center → Branch link
+  const l0 = makePath(CX,CY,bx,by,c.stroke,2.5,0.5);
+  l0.setAttribute('data-cat',branch.cat);
+  linksL.appendChild(l0);
+
+  // Branch node
+  const bNode = drawNodeCard(bx,by,branch.label,branch.icon,126,56,c,true,bi*70);
+  bNode.setAttribute('data-cat',branch.cat);
+  bNode.addEventListener('click',()=>openPanel({
+    icon:branch.icon,
+    title:branch.label.replace('\n',' '),
+    cat:branch.cat.toUpperCase(),
+    desc:branch.desc,
+    detail:branch.detail
+  }));
+  bNode.addEventListener('mousemove',e=>showTip(e,branch.label.replace('\n',' ')));
+  bNode.addEventListener('mouseleave',hideTip);
+  nodesL.appendChild(bNode);
+  allGroups.push({el:bNode,cat:branch.cat});
+
+  // Children placement
+  const n = branch.children.length;
+  const spread = Math.min(75, n*13);
+  branch.children.forEach((child,ci)=>{
+    const childAngle = branch.angle + (ci-(n-1)/2)*(spread/Math.max(n-1,1));
+    const cr = deg2rad(childAngle);
+    const cr2 = 168;
+    const cx2 = bx + Math.cos(cr)*cr2;
+    const cy2 = by + Math.sin(cr)*cr2;
+
+    // Branch → Child link
+    const lc = makePath(bx,by,cx2,cy2,c.stroke,1.2,0.28);
+    lc.setAttribute('data-cat',branch.cat);
+    linksL.appendChild(lc);
+
+    // Child node
+    const det = branch.detail[ci] || branch.detail[0];
+    const cNode = drawNodeCard(cx2,cy2,child.label,child.icon,child.w,child.h,COLORS.leaf,false,bi*70+ci*40);
+    cNode.setAttribute('data-cat',branch.cat);
+    cNode.addEventListener('click',()=>openPanel({
+      icon:child.icon,
+      title:child.label.replace('\n',' '),
+      cat:branch.label.replace('\n',' '),
+      desc:det?det.body:'',
+      detail:branch.detail
+    }));
+    cNode.addEventListener('mousemove',e=>showTip(e,child.label.replace('\n',' ')));
+    cNode.addEventListener('mouseleave',hideTip);
+    nodesL.appendChild(cNode);
+    allGroups.push({el:cNode,cat:branch.cat});
+  });
+});
+
+// ─── DETAIL PANEL ─────────────────────────────────────────────────────────────
+function openPanel(d) {
+  document.getElementById('panel-icon').textContent = d.icon;
+  document.getElementById('panel-title').textContent = d.title;
+  document.getElementById('panel-cat').textContent = d.cat;
+  document.getElementById('panel-desc').textContent = d.desc;
+  const wrap = document.getElementById('panel-items');
+  wrap.innerHTML='';
+  (d.detail||[]).forEach(item=>{
+    const div=document.createElement('div');
+    div.className='panel-item';
+    div.innerHTML=`<strong>${item.title}</strong>${item.body}`;
+    wrap.appendChild(div);
+  });
+  document.getElementById('detail-panel').classList.add('open');
+}
+function closePanel() { document.getElementById('detail-panel').classList.remove('open'); }
+
+// ─── TOOLTIP ──────────────────────────────────────────────────────────────────
+const tip = document.getElementById('tooltip');
+function showTip(e,text) { tip.textContent=text; tip.style.opacity='1'; moveTip(e); }
+function hideTip() { tip.style.opacity='0'; }
+function moveTip(e) { tip.style.left=(e.clientX+16)+'px'; tip.style.top=(e.clientY-8)+'px'; }
+document.addEventListener('mousemove',moveTip);
+
+// ─── FILTER ───────────────────────────────────────────────────────────────────
+function filterNodes(cat, btn) {
+  document.querySelectorAll('.ctrl-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  allGroups.forEach(({el,cat:nc})=>{
+    const show = cat==='all'||nc===cat;
+    el.style.opacity = show?'1':'0.08';
+    el.style.pointerEvents = show?'auto':'none';
+  });
+  document.querySelectorAll('#links path').forEach(p=>{
+    const pc=p.getAttribute('data-cat');
+    p.style.opacity=(cat==='all'||pc===cat)?'1':'0.04';
+  });
+}
+</script>
+</body>
+</html>
